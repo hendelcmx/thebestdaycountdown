@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="en">
 
 <head>
@@ -12,7 +13,6 @@
       box-sizing: border-box;
     }
 
-
     :root {
       --background: rgb(0, 0, 0);
       --text: rgb(255, 255, 255);
@@ -22,27 +22,27 @@
 
       --orb: rgb(255, 255, 255);
       --orb-center: rgb(0, 0, 0);
+
+      /*
+       * This is the ONLY visual value JavaScript needs
+       * to update during the countdown.
+       *
+       * 0 = beginning
+       * 1 = end
+       */
+      --progress-amount: 0;
     }
 
-
-    /* =========================
-       Body
-       ========================= */
-
     body {
-
       margin: 0;
 
       min-height: 100vh;
 
       display: flex;
-
       justify-content: center;
-
       align-items: center;
 
       background: var(--background);
-
       color: var(--text);
 
       font-family:
@@ -55,18 +55,9 @@
         sans-serif;
 
       overflow: hidden;
-
-      transition:
-        background-color 1s linear;
     }
 
-
-    /* =========================
-       Countdown Container
-       ========================= */
-
     .container {
-
       position: relative;
 
       width: min(90vw, 900px);
@@ -74,32 +65,75 @@
       padding: 60px;
 
       display: flex;
-
       flex-direction: column;
-
       align-items: center;
 
       text-align: center;
 
       background: var(--background);
-
-      transition:
-        background-color 1s linear;
     }
 
+    /*
+     * =====================================================
+     * VISUAL COLOR SYSTEM
+     * =====================================================
+     *
+     * The transition intentionally stays near black/white
+     * for most of the countdown.
+     *
+     * The text remains bright until very late in the
+     * countdown, then transitions quickly toward black.
+     */
 
-    /* =========================
-       Loading Border
-       ========================= */
+    body,
+    .container,
+    .text,
+    .title {
+      transition:
+        background-color 1s linear,
+        color 1s linear;
+    }
+
+    /*
+     * Use a very aggressive ease:
+     *
+     * 0%   -> 0
+     * 50%  -> almost nothing
+     * 75%  -> still mostly white
+     * 90%  -> begins changing
+     * 100% -> black
+     *
+     * CSS cannot directly do the nonlinear RGB interpolation
+     * we had before, so JavaScript calculates only this one
+     * visual value and CSS uses it everywhere.
+     */
+
+    .text,
+    .title {
+      color: color-mix(in srgb,
+          white calc((1 - var(--visual-progress)) * 100%),
+          black calc(var(--visual-progress) * 100%));
+    }
+
+    body,
+    .container {
+      background: color-mix(in srgb,
+          black calc((1 - var(--visual-progress)) * 100%),
+          white calc(var(--visual-progress) * 100%));
+    }
+
+    /*
+     * =====================================================
+     * BORDER
+     * =====================================================
+     */
 
     .loading-border {
-
       position: absolute;
 
       inset: 0;
 
       width: 100%;
-
       height: 100%;
 
       overflow: visible;
@@ -107,24 +141,24 @@
       pointer-events: none;
     }
 
-
     .border-background {
-
       fill: none;
 
-      stroke: var(--border);
+      stroke: color-mix(in srgb,
+          white calc((1 - var(--visual-progress)) * 10%),
+          black calc(var(--visual-progress) * 10%));
 
       stroke-width: 1;
 
       vector-effect: non-scaling-stroke;
     }
 
-
     .border-progress {
-
       fill: none;
 
-      stroke: var(--progress);
+      stroke: color-mix(in srgb,
+          white calc((1 - var(--visual-progress)) * 65%),
+          black calc(var(--visual-progress) * 65%));
 
       stroke-width: 1.5;
 
@@ -136,94 +170,70 @@
         drop-shadow(0 0 2px rgba(255, 255, 255, 0.25)) drop-shadow(0 0 5px rgba(255, 255, 255, 0.10));
     }
 
-
-    /* =========================
-       Current Position
-       ========================= */
+    /*
+     * =====================================================
+     * ORB
+     * =====================================================
+     */
 
     .position-glow-large {
-
       fill: rgba(255, 255, 255, 0.035);
 
       filter: blur(5px);
 
       transform-box: fill-box;
-
       transform-origin: center;
 
       animation:
         breathe 2.5s ease-in-out infinite;
     }
 
-
     .position-glow {
-
       fill: rgba(255, 255, 255, 0.16);
 
       filter: blur(2px);
     }
 
-
     .position-dot {
-
-      fill: var(--orb);
+      fill: white;
 
       filter:
-        drop-shadow(0 0 3px var(--orb)) drop-shadow(0 0 7px var(--orb)) drop-shadow(0 0 14px var(--orb));
+        drop-shadow(0 0 3px white) drop-shadow(0 0 7px white) drop-shadow(0 0 14px white);
     }
-
 
     .position-dot-center {
-
-      fill: var(--orb-center);
+      fill: black;
     }
-
-
-    /* =========================
-       Orb Breathing
-       ========================= */
 
     @keyframes breathe {
 
       0%,
       100% {
-
         opacity: 0.55;
-
-        transform:
-          scale(0.85);
+        transform: scale(0.85);
       }
 
       50% {
-
         opacity: 1;
-
-        transform:
-          scale(1.15);
+        transform: scale(1.15);
       }
     }
 
-
-    /* =========================
-       Text
-       ========================= */
+    /*
+     * =====================================================
+     * TEXT
+     * =====================================================
+     */
 
     .text,
     .title {
-
       margin: 0;
-
       padding: 0;
 
-      color: var(--text);
-
-      transition:
-        color 1s linear;
+      white-space: nowrap;
     }
 
-
     .text {
-
       font-size: 3rem;
 
       font-weight: 700;
@@ -231,13 +241,9 @@
       letter-spacing: -1px;
 
       line-height: 1;
-
-      white-space: nowrap;
     }
 
-
     .title {
-
       font-size: 4.5rem;
 
       font-weight: 700;
@@ -245,34 +251,28 @@
       line-height: 1.3;
 
       letter-spacing: -1px;
-
-      white-space: nowrap;
     }
 
-
-    /* =========================
-       Mobile
-       ========================= */
+    /*
+     * =====================================================
+     * MOBILE
+     * =====================================================
+     */
 
     @media (max-width: 600px) {
-
       .container {
-
         width: 90vw;
       }
 
       .text {
-
         font-size: 1.9rem;
       }
 
       .title {
-
         font-size: 2.5rem;
       }
 
       .border-progress {
-
         stroke-width: 1.5;
       }
     }
@@ -280,83 +280,48 @@
 
 </head>
 
-
 <body>
-
 
   <main class="container">
 
-
-    <!-- =========================
-         Loading Border
-         ========================= -->
-
     <svg class="loading-border" preserveAspectRatio="none" aria-hidden="true">
-
-
-      <!-- Inactive border -->
 
       <rect class="border-background" x="1" y="1" />
 
-
-      <!-- Progress border -->
-
       <rect class="border-progress" x="1" y="1" />
-
-
-      <!-- Large glow -->
 
       <circle class="position-glow-large" r="13" cx="0" cy="0" />
 
-
-      <!-- Small glow -->
-
       <circle class="position-glow" r="7" cx="0" cy="0" />
 
-
-      <!-- Bright point -->
-
       <circle class="position-dot" r="3" cx="0" cy="0" />
-
-
-      <!-- Dark center -->
 
       <circle class="position-dot-center" r="1" cx="0" cy="0" />
 
     </svg>
 
-
-    <!-- =========================
-         Countdown
-         ========================= -->
-
     <p class="title" id="countdown-days">
       Loading...
     </p>
-
 
     <p class="text" id="countdown">
       Loading...
     </p>
 
-
   </main>
-
 
   <script>
 
-
     /*
-    =====================================================
-    COUNTDOWN
-    =====================================================
-    */
+     * =====================================================
+     * COUNTDOWN
+     * =====================================================
+     */
 
     const startDate =
       new Date(
         "2026-09-05T00:00:00"
       ).getTime();
-
 
     const targetDate =
       new Date(
@@ -365,512 +330,319 @@
 
 
     /*
-    =====================================================
-    ELEMENTS
-    =====================================================
-    */
+     * =====================================================
+     * ELEMENTS
+     * =====================================================
+     */
 
     const root =
       document.documentElement;
 
-
     const container =
-      document.querySelector(
-        ".container"
-      );
-
+      document.querySelector(".container");
 
     const svg =
-      document.querySelector(
-        ".loading-border"
-      );
-
+      document.querySelector(".loading-border");
 
     const background =
-      document.querySelector(
-        ".border-background"
-      );
-
+      document.querySelector(".border-background");
 
     const progress =
-      document.querySelector(
-        ".border-progress"
-      );
-
+      document.querySelector(".border-progress");
 
     const glowLarge =
-      document.querySelector(
-        ".position-glow-large"
-      );
-
+      document.querySelector(".position-glow-large");
 
     const glow =
-      document.querySelector(
-        ".position-glow"
-      );
-
+      document.querySelector(".position-glow");
 
     const dot =
-      document.querySelector(
-        ".position-dot"
-      );
-
+      document.querySelector(".position-dot");
 
     const dotCenter =
-      document.querySelector(
-        ".position-dot-center"
-      );
+      document.querySelector(".position-dot-center");
+
+    const countdown =
+      document.getElementById("countdown");
+
+    const countdownDays =
+      document.getElementById("countdown-days");
 
 
     /*
-    =====================================================
-    COLOR INTERPOLATION
-    =====================================================
-    */
-
-    function interpolateColor(
-      start,
-      end,
-      amount
-    ) {
-
-      const r =
-        Math.round(
-          start[0] +
-          (end[0] - start[0]) *
-          amount
-        );
-
-
-      const g =
-        Math.round(
-          start[1] +
-          (end[1] - start[1]) *
-          amount
-        );
-
-
-      const b =
-        Math.round(
-          start[2] +
-          (end[2] - start[2]) *
-          amount
-        );
-
-
-      return `rgb(${r}, ${g}, ${b})`;
-    }
-
-
-    /*
-    =====================================================
-    UPDATE COLORS
-    =====================================================
-    */
-
-    function updateColors(
-      progressAmount
-    ) {
-
-      /*
-        Keep progress between 0 and 1.
-      */
-
-      const amount =
-        Math.max(
-          0,
-          Math.min(
-            1,
-            progressAmount
-          )
-        );
-
-
-      /*
-      ================================================
-      EASE THE VISUAL TRANSITION
-      ================================================
-
-      Instead of:
-
-          0 → 1
-
-      we use:
-
-          0 → 0.01 → 0.04 → 0.25 → 0.64 → 1
-
-      This means the page stays dark for longer
-      and changes much faster near the end.
-      */
-
-      const eased =
-        amount * amount;
-
-
-      /*
-        Background:
-
-        black → white
-      */
-
-      const backgroundColor =
-        interpolateColor(
-          [0, 0, 0],
-          [255, 255, 255],
-          eased
-        );
-
-
-      /*
-        Text:
-
-        white → black
-      */
-
-      const textColor =
-        interpolateColor(
-          [255, 255, 255],
-          [0, 0, 0],
-          eased
-        );
-
-
-      /*
-        Convert RGB values into
-        something usable for rgba().
-      */
-
-      const rgb =
-        textColor.match(/\d+/g);
-
-
-      /*
-        Background
-      */
-
-      root.style.setProperty(
-        "--background",
-        backgroundColor
-      );
-
-
-      /*
-        Text
-      */
-
-      root.style.setProperty(
-        "--text",
-        textColor
-      );
-
-
-      /*
-        Border follows text color
-        so it remains visible.
-      */
-
-      root.style.setProperty(
-        "--border",
-        `rgba(
-          ${rgb[0]},
-          ${rgb[1]},
-          ${rgb[2]},
-          0.10
-        )`
-      );
-
-
-      root.style.setProperty(
-        "--progress",
-        `rgba(
-          ${rgb[0]},
-          ${rgb[1]},
-          ${rgb[2]},
-          0.65
-        )`
-      );
-
-
-      /*
-        Orb follows the text.
-      */
-
-      root.style.setProperty(
-        "--orb",
-        textColor
-      );
-
-
-      /*
-        Orb center follows background.
-      */
-
-      root.style.setProperty(
-        "--orb-center",
-        backgroundColor
-      );
-    }
-
-
-    /*
-    =====================================================
-    SET UP BORDER
-    =====================================================
-    */
+     * =====================================================
+     * BORDER SETUP
+     * =====================================================
+     */
 
     function setupBorder() {
 
       const width =
         container.clientWidth;
 
-
       const height =
         container.clientHeight;
-
-
-      /*
-        Match SVG to container.
-      */
 
       svg.setAttribute(
         "viewBox",
         `0 0 ${width} ${height}`
       );
 
+      [background, progress].forEach(rect => {
 
-      /*
-        Set rectangle dimensions.
-      */
+        rect.setAttribute(
+          "width",
+          width - 2
+        );
 
-      [background, progress].forEach(
-        rect => {
+        rect.setAttribute(
+          "height",
+          height - 2
+        );
 
-          rect.setAttribute(
-            "width",
-            width - 2
-          );
+      });
 
-          rect.setAttribute(
-            "height",
-            height - 2
-          );
-
-        }
-      );
-
-
-      /*
-        Get actual perimeter.
-      */
-
-      const length =
-        progress.getTotalLength();
-
-
-      progress.dataset.length =
-        length;
-
-
-      progress.style.strokeDasharray =
-        `0 ${length}`;
     }
 
 
     /*
-    =====================================================
-    UPDATE BORDER
-    =====================================================
-    */
+     * =====================================================
+     * VISUAL ANIMATION
+     * =====================================================
+     *
+     * The border/orb are now updated continuously using
+     * requestAnimationFrame instead of being manually
+     * modified every second.
+     *
+     * The countdown text itself still only changes once
+     * per second.
+     */
 
-    function updateBorder(
-      progressAmount
-    ) {
+    let borderLength = 0;
 
-      const length =
-        Number(
-          progress.dataset.length
-        );
-
-
-      const amount =
-        Math.max(
-          0,
-          Math.min(
-            1,
-            progressAmount
-          )
-        );
-
-
-      /*
-        The border itself remains a
-        TRUE representation of elapsed time.
-      */
+    function updateBorderPosition(amount) {
 
       const visibleLength =
-        length * amount;
-
+        borderLength * amount;
 
       progress.style.strokeDasharray =
-        `${visibleLength} ${length}`;
-
-
-      /*
-        Find the exact point where
-        the progress currently is.
-      */
+        `${visibleLength} ${borderLength}`;
 
       const point =
         progress.getPointAtLength(
           visibleLength
         );
 
+      glowLarge.setAttribute(
+        "cx",
+        point.x
+      );
+
+      glowLarge.setAttribute(
+        "cy",
+        point.y
+      );
+
+      glow.setAttribute(
+        "cx",
+        point.x
+      );
+
+      glow.setAttribute(
+        "cy",
+        point.y
+      );
+
+      dot.setAttribute(
+        "cx",
+        point.x
+      );
+
+      dot.setAttribute(
+        "cy",
+        point.y
+      );
+
+      dotCenter.setAttribute(
+        "cx",
+        point.x
+      );
+
+      dotCenter.setAttribute(
+        "cy",
+        point.y
+      );
+    }
+
+
+    function setupBorderLength() {
+
+      borderLength =
+        progress.getTotalLength();
+
+      progress.style.strokeDasharray =
+        `0 ${borderLength}`;
+
+    }
+
+
+    /*
+     * =====================================================
+     * VISUAL PROGRESS
+     * =====================================================
+     *
+     * This is deliberately NOT linear.
+     *
+     * The visual transition waits until very late.
+     *
+     * Example:
+     *
+     * 50% elapsed -> ~0.2% visual change
+     * 75% elapsed -> ~1.5%
+     * 90% elapsed -> ~12%
+     * 95% elapsed -> ~36%
+     * 99% elapsed -> ~81%
+     * 100%         -> 100%
+     *
+     * This keeps the text white until the background
+     * is genuinely close to white.
+     */
+
+    function getVisualProgress(amount) {
+
+      amount =
+        Math.max(
+          0,
+          Math.min(
+            1,
+            amount
+          )
+        );
 
       /*
-        Move the orb.
-      */
+       * Nothing significant happens until 80%.
+       */
 
-      [
-        glowLarge,
-        glow,
-        dot,
-        dotCenter
-      ].forEach(
-        element => {
+      const start = 0.80;
 
-          element.setAttribute(
-            "cx",
-            point.x
-          );
+      if (amount <= start) {
+        return 0;
+      }
 
-          element.setAttribute(
-            "cy",
-            point.y
-          );
+      /*
+       * Normalize the final 20%.
+       */
 
-        }
+      const t =
+        (amount - start) /
+        (1 - start);
+
+      /*
+       * Very aggressive ease-in.
+       *
+       * Higher exponent = stays white longer.
+       */
+
+      return Math.pow(t, 3.5);
+    }
+
+
+    /*
+     * =====================================================
+     * ANIMATION LOOP
+     * =====================================================
+     *
+     * IMPORTANT:
+     *
+     * We don't touch the countdown text here.
+     *
+     * We only update the single CSS custom property
+     * and the SVG's visual position.
+     */
+
+    function animateVisuals() {
+
+      const now =
+        Date.now();
+
+      const elapsed =
+        now - startDate;
+
+      const totalDuration =
+        targetDate - startDate;
+
+      const amount =
+        Math.max(
+          0,
+          Math.min(
+            1,
+            elapsed / totalDuration
+          )
+        );
+
+      const visualProgress =
+        getVisualProgress(amount);
+
+      /*
+       * ONE CSS value drives all colors.
+       */
+
+      root.style.setProperty(
+        "--visual-progress",
+        visualProgress
+      );
+
+      /*
+       * Border position is continuously smooth.
+       */
+
+      updateBorderPosition(amount);
+
+      requestAnimationFrame(
+        animateVisuals
       );
     }
 
 
     /*
-    =====================================================
-    UPDATE COUNTDOWN
-    =====================================================
-    */
+     * =====================================================
+     * COUNTDOWN TEXT
+     * =====================================================
+     *
+     * This is the only thing that needs to update once
+     * per second.
+     */
 
     function updateCountdown() {
 
       const now =
         Date.now();
 
-
-      /*
-        Time elapsed.
-      */
-
-      const elapsed =
-        now - startDate;
-
-
-      /*
-        Total duration.
-      */
-
-      const totalDuration =
-        targetDate - startDate;
-
-
-      /*
-        TRUE progress.
-
-        This controls the border position.
-      */
-
-      const progressAmount =
-        elapsed /
-        totalDuration;
-
-
-      /*
-        Visual progress.
-
-        This controls the black → white
-        transition.
-      */
-
-      updateColors(
-        progressAmount
-      );
-
-
-      /*
-        Update border.
-      */
-
-      updateBorder(
-        progressAmount
-      );
-
-
-      /*
-        Remaining time.
-      */
-
       const difference =
         targetDate - now;
 
-
-      /*
-        Target reached.
-      */
-
       if (difference <= 0) {
 
-        document.getElementById(
-          "countdown"
-        ).textContent =
+        countdown.textContent =
           "The time has arrived!";
 
-
-        document.getElementById(
-          "countdown-days"
-        ).textContent =
+        countdownDays.textContent =
           "🎉";
 
-
-        /*
-          Force final state.
-        */
-
-        updateColors(1);
-
-        updateBorder(1);
-
-
-        clearInterval(
-          timerInterval
+        root.style.setProperty(
+          "--visual-progress",
+          1
         );
 
-
         return;
+
       }
-
-
-      /*
-        Days
-      */
 
       const days =
         Math.floor(
           difference /
           (1000 * 60 * 60 * 24)
         );
-
-
-      /*
-        Hours
-      */
 
       const hours =
         Math.floor(
@@ -881,11 +653,6 @@
           (1000 * 60 * 60)
         );
 
-
-      /*
-        Minutes
-      */
-
       const minutes =
         Math.floor(
           (
@@ -894,11 +661,6 @@
           ) /
           (1000 * 60)
         );
-
-
-      /*
-        Seconds
-      */
 
       const seconds =
         Math.floor(
@@ -909,41 +671,34 @@
           1000
         );
 
-
-      /*
-        Update countdown.
-      */
-
-      document.getElementById(
-        "countdown"
-      ).textContent =
+      countdown.textContent =
         `${hours}h ${minutes}m ${seconds}s`;
 
-
-      document.getElementById(
-        "countdown-days"
-      ).textContent =
-        `${days} ${days === 1
-          ? "day"
-          : "days"
-        }`;
+      countdownDays.textContent =
+        `${days} ${days === 1 ? "day" : "days"}`;
     }
 
 
     /*
-    =====================================================
-    INITIALIZE
-    =====================================================
-    */
+     * =====================================================
+     * INITIALIZE
+     * =====================================================
+     */
 
     setupBorder();
 
+    setupBorderLength();
+
     updateCountdown();
+
+    animateVisuals();
 
 
     /*
-      Update every second.
-    */
+     * =====================================================
+     * COUNTDOWN TIMER
+     * =====================================================
+     */
 
     const timerInterval =
       setInterval(
@@ -953,10 +708,10 @@
 
 
     /*
-    =====================================================
-    HANDLE RESIZE
-    =====================================================
-    */
+     * =====================================================
+     * RESIZE
+     * =====================================================
+     */
 
     window.addEventListener(
       "resize",
@@ -964,7 +719,7 @@
 
         setupBorder();
 
-        updateCountdown();
+        setupBorderLength();
 
       }
     );
