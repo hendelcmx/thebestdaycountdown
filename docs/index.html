@@ -31,6 +31,17 @@
        * 1 = end
        */
       --progress-amount: 0;
+
+      /*
+       * =====================================================
+       * BORDER VISUAL VARIABLES
+       * =====================================================
+       *
+       * JavaScript does NOT need to update these.
+       *
+       * The border uses --progress-amount indirectly through
+       * the color-mix() rules below.
+       */
     }
 
     body {
@@ -77,12 +88,6 @@
      * =====================================================
      * VISUAL COLOR SYSTEM
      * =====================================================
-     *
-     * The transition intentionally stays near black/white
-     * for most of the countdown.
-     *
-     * The text remains bright until very late in the
-     * countdown, then transitions quickly toward black.
      */
 
     body,
@@ -94,23 +99,9 @@
         color 1s linear;
     }
 
-    /*
-     * Use a very aggressive ease:
-     *
-     * 0%   -> 0
-     * 50%  -> almost nothing
-     * 75%  -> still mostly white
-     * 90%  -> begins changing
-     * 100% -> black
-     *
-     * CSS cannot directly do the nonlinear RGB interpolation
-     * we had before, so JavaScript calculates only this one
-     * visual value and CSS uses it everywhere.
-     */
-
     .text,
     .title {
-      color: black
+      color: black;
     }
 
     body,
@@ -120,10 +111,33 @@
           white calc(var(--visual-progress) * 100%));
     }
 
+
     /*
      * =====================================================
      * BORDER
      * =====================================================
+     *
+     * The progress border has its OWN visual behavior.
+     *
+     * It stays white for most of the countdown.
+     *
+     * During the final 20%, it moves toward black.
+     *
+     * The glow is handled separately:
+     *
+     *     WHITE BORDER
+     *          ↓
+     *     WHITE GLOW
+     *          ↓
+     *     GRAY BORDER
+     *          ↓
+     *     GRAY GLOW
+     *          ↓
+     *     BLACK BORDER
+     *     MEDIUM-GRAY GLOW
+     *
+     * This means the completed border remains visible
+     * against the white background.
      */
 
     .loading-border {
@@ -142,9 +156,12 @@
     .border-background {
       fill: none;
 
+      /*
+       * Keep the unfilled border extremely subtle.
+       */
       stroke: color-mix(in srgb,
-          white calc((1 - var(--visual-progress)) * 10%),
-          black calc(var(--visual-progress) * 10%));
+          white 8%,
+          black 8%);
 
       stroke-width: 1;
 
@@ -154,9 +171,23 @@
     .border-progress {
       fill: none;
 
+      /*
+       * =====================================================
+       * PROGRESS BORDER COLOR
+       * =====================================================
+       *
+       * 0% visual progress:
+       *     white
+       *
+       * 100% visual progress:
+       *     black
+       *
+       * Because --visual-progress itself is heavily eased,
+       * this change happens primarily near the end.
+       */
       stroke: color-mix(in srgb,
-          white calc((1 - var(--visual-progress)) * 65%),
-          black calc(var(--visual-progress) * 65%));
+          rgb(255, 255, 255) calc((1 - var(--visual-progress)) * 100%),
+          rgb(0, 0, 0) calc(var(--visual-progress) * 100%));
 
       stroke-width: 1.5;
 
@@ -164,9 +195,28 @@
 
       vector-effect: non-scaling-stroke;
 
+      /*
+       * =====================================================
+       * GRAY GLOW
+       * =====================================================
+       *
+       * IMPORTANT:
+       *
+       * The glow does NOT transition to black.
+       *
+       * It transitions from bright white to gray.
+       *
+       * This keeps a subtle halo around the black border
+       * when the background becomes white.
+       */
       filter:
-        drop-shadow(0 0 2px rgba(255, 255, 255, 0.25)) drop-shadow(0 0 5px rgba(255, 255, 255, 0.10));
+        drop-shadow(0 0 2px color-mix(in srgb,
+            rgba(255, 255, 255, 0.30) calc((1 - var(--visual-progress)) * 100%),
+            rgba(110, 110, 110, 0.60) calc(var(--visual-progress) * 100%))) drop-shadow(0 0 5px color-mix(in srgb,
+            rgba(255, 255, 255, 0.12) calc((1 - var(--visual-progress)) * 100%),
+            rgba(130, 130, 130, 0.28) calc(var(--visual-progress) * 100%)));
     }
+
 
     /*
      * =====================================================
@@ -217,6 +267,7 @@
       }
     }
 
+
     /*
      * =====================================================
      * TEXT
@@ -251,6 +302,7 @@
       letter-spacing: -1px;
     }
 
+
     /*
      * =====================================================
      * MOBILE
@@ -258,6 +310,7 @@
      */
 
     @media (max-width: 600px) {
+
       .container {
         width: 90vw;
       }
@@ -277,6 +330,7 @@
   </style>
 
 </head>
+
 
 <body>
 
@@ -298,6 +352,7 @@
 
     </svg>
 
+
     <p class="title" id="countdown-days">
       Loading...
     </p>
@@ -307,6 +362,7 @@
     </p>
 
   </main>
+
 
   <script>
 
@@ -405,15 +461,8 @@
 
     /*
      * =====================================================
-     * VISUAL ANIMATION
+     * BORDER POSITION
      * =====================================================
-     *
-     * The border/orb are now updated continuously using
-     * requestAnimationFrame instead of being manually
-     * modified every second.
-     *
-     * The countdown text itself still only changes once
-     * per second.
      */
 
     let borderLength = 0;
@@ -470,6 +519,7 @@
         "cy",
         point.y
       );
+
     }
 
 
@@ -488,22 +538,6 @@
      * =====================================================
      * VISUAL PROGRESS
      * =====================================================
-     *
-     * This is deliberately NOT linear.
-     *
-     * The visual transition waits until very late.
-     *
-     * Example:
-     *
-     * 50% elapsed -> ~0.2% visual change
-     * 75% elapsed -> ~1.5%
-     * 90% elapsed -> ~12%
-     * 95% elapsed -> ~36%
-     * 99% elapsed -> ~81%
-     * 100%         -> 100%
-     *
-     * This keeps the text white until the background
-     * is genuinely close to white.
      */
 
     function getVisualProgress(amount) {
@@ -537,11 +571,13 @@
 
       /*
        * Very aggressive ease-in.
-       *
-       * Higher exponent = stays white longer.
        */
 
-      return Math.pow(t, 3.5);
+      return Math.pow(
+        t,
+        3.5
+      );
+
     }
 
 
@@ -549,13 +585,6 @@
      * =====================================================
      * ANIMATION LOOP
      * =====================================================
-     *
-     * IMPORTANT:
-     *
-     * We don't touch the countdown text here.
-     *
-     * We only update the single CSS custom property
-     * and the SVG's visual position.
      */
 
     function animateVisuals() {
@@ -579,26 +608,30 @@
         );
 
       const visualProgress =
-        getVisualProgress(amount);
+        getVisualProgress(
+          amount
+        );
 
       /*
-       * ONE CSS value drives all colors.
+       * This remains the ONLY CSS value
+       * JavaScript changes.
        */
-
       root.style.setProperty(
         "--visual-progress",
         visualProgress
       );
 
       /*
-       * Border position is continuously smooth.
+       * Border position remains smoothly animated.
        */
-
-      updateBorderPosition(amount);
+      updateBorderPosition(
+        amount
+      );
 
       requestAnimationFrame(
         animateVisuals
       );
+
     }
 
 
@@ -606,9 +639,6 @@
      * =====================================================
      * COUNTDOWN TEXT
      * =====================================================
-     *
-     * This is the only thing that needs to update once
-     * per second.
      */
 
     function updateCountdown() {
@@ -673,7 +703,11 @@
         `${hours}h ${minutes}m ${seconds}s`;
 
       countdownDays.textContent =
-        `${days} ${days === 1 ? "day" : "days"}`;
+        `${days} ${days === 1
+          ? "day"
+          : "days"
+        }`;
+
     }
 
 
